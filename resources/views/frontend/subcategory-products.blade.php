@@ -1,0 +1,95 @@
+@extends('layouts.frontend')
+
+@section('content')
+
+<div class="blinkit-category-layout">
+
+    {{-- LEFT SIDEBAR --}}
+    <aside class="blinkit-sidebar">
+
+        <h4 class="blinkit-sidebar-title">
+            {{ $category->name }}
+        </h4>
+
+        <div class="blinkit-sidebar-list">
+
+            @foreach($category->subcategories as $sub)
+
+            <a href="{{ route('subcategory.products',
+            [$category->slug,$sub->slug]) }}"
+
+            class="blinkit-sidebar-item
+            {{ request()->is('categories/'.$category->slug.'/'.$sub->slug) ? 'active' : '' }}">
+
+                <img src="{{ asset('subcategories/'.$sub->image) }}">
+
+                <span>{{ $sub->name }}</span>
+
+            </a>
+
+            @endforeach
+
+        </div>
+
+    </aside>
+
+    {{-- RIGHT CONTENT --}}
+    <div class="blinkit-products-area">
+
+        {{-- FILTER BAR --}}
+        <div class="blinkit-filter-bar">
+
+            <form method="GET" class="d-flex align-items-center gap-3">
+
+                <select name="sort" class="blinkit-sort-select">
+
+                    <option value="">Sort By</option>
+
+                    <option value="low_to_high"
+                    {{ request('sort')=='low_to_high' ? 'selected' : '' }}>
+                        Price Low to High
+                    </option>
+
+                    <option value="high_to_low"
+                    {{ request('sort')=='high_to_low' ? 'selected' : '' }}>
+                        Price High to Low
+                    </option>
+
+                </select>
+
+                <label class="blinkit-stock-check">
+
+                    <input type="checkbox"
+                           name="stock"
+                           value="1"
+                           {{ request('stock') ? 'checked' : '' }}>
+
+                    In Stock
+
+                </label>
+
+                <button class="blinkit-filter-btn">
+                    Apply
+                </button>
+
+            </form>
+
+        </div>
+
+        {{-- PRODUCTS --}}
+        <div class="blinkit-products-grid">
+
+            @foreach($products as $product)
+
+                @include('frontend.components.product-card',
+                ['product'=>$product])
+
+            @endforeach
+
+        </div>
+
+    </div>
+
+</div>
+
+@endsection
