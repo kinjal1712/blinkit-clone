@@ -17,6 +17,9 @@ return new class extends Migration
             $table->string('label');
             $table->integer('price');
             $table->integer('stock');
+            $table->decimal('discount_percentage',5,2)->nullable();
+            $table->decimal('discounted_price',10,2)->nullable();
+            $table->boolean('is_offer_active')->default(0);
             $table->timestamps();
         });
     }

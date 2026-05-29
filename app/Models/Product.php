@@ -21,7 +21,7 @@ class Product extends Model
 
     public function category()
     {
-        return $this->belongsTO(Category::class);
+        return $this->belongsTo(Category::class);
     }
 
     public function images()

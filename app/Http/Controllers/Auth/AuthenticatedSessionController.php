@@ -27,6 +27,20 @@ class AuthenticatedSessionController extends Controller
         $request->authenticate();
 
         $request->session()->regenerate();
+        if(Auth::user()->role == 'admin')
+        {
+            session()->flash(
+                'success',
+                'Welcome Admin 👑'
+            );
+        }
+        else
+        {
+            session()->flash(
+                'success',
+                'Welcome back '.Auth::user()->name.' 🎉'
+            );
+        }
 
         if(auth()->user()->role=='admin')
         {

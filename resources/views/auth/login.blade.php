@@ -1,5 +1,27 @@
 <x-guest-layout>
+@if($errors->any())
 
+<script>
+
+    document.addEventListener('DOMContentLoaded',()=>{
+
+        Swal.fire({
+
+            icon:'error',
+
+            title:'Login Failed',
+
+            text:'Invalid email or password',
+
+            confirmButtonColor:'#0c831f'
+
+        });
+
+    });
+
+</script>
+
+@endif
 <form method="POST" action="{{ route('login') }}">
 
     @csrf

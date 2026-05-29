@@ -1,45 +1,103 @@
-    // ============================================================
-    // LIVE SEARCH
-    // ============================================================
-    const livesearchInput   = document.getElementById('liveSearchInput');
-    const searchsuggestions = document.getElementById('searchSuggestions');
+import './bootstrap';
 
-    if (livesearchInput) {
-        livesearchInput.addEventListener('keyup', async function () {
-            let search = this.value;
-            if (search.length < 2) {
-                searchsuggestions.classList.add('d-none');
-                return;
-            }
-            const response = await fetch(`/search-suggestions?search=${search}`);
-            const products = await response.json();
+import * as bootstrap from 'bootstrap';
+window.bootstrap = bootstrap;
 
-            let html = '';
-            products.forEach(product => {
-                html += `
-                <a href="/product/${product.slug}" class="search-item">
-                    <img src="/products/${product.image}">
-                    <div class="search-item-content">
-                        <div class="search-item-name">${product.name}</div>
-                        <div class="search-item-weight">${product.variants?.[0]?.label ?? ''}</div>
-                        <div class="search-item-bottom">
-                            <div class="search-item-price">₹${product.variants?.[0]?.price ?? 0}</div>
-                            <button class="search-add-btn">ADD</button>
-                        </div>
-                    </div>
-                </a>`;
-            });
-            searchsuggestions.innerHTML = html;
-            searchsuggestions.classList.remove('d-none');
-        });
-    }
+const livesearchInput =
+document.getElementById('liveSearchInput');
 
-    document.addEventListener('click', (e) => {
-        if (!e.target.closest('.search-wrapper')) {
-            searchsuggestions?.classList.add('d-none');
+const searchsuggestions =
+document.getElementById('searchSuggestions');
+
+if (livesearchInput)
+{
+    // REDIRECT TO SEARCH PAGE
+    livesearchInput.addEventListener('focus', function ()
+    {
+        if(window.location.pathname !== '/search')
+        {
+            window.location.href='/search';
         }
     });
 
+    // LIVE SEARCH ONLY ON SEARCH PAGE
+    if(window.location.pathname === '/search')
+    {
+        livesearchInput.addEventListener('keyup', async function()
+        {
+            let search = this.value;
+
+            if(!searchsuggestions) return;
+
+            if(search.length < 2)
+            {
+                searchsuggestions.innerHTML = '';
+                return;
+            }
+
+            const response =
+            await fetch(`/search-suggestions?search=${search}`);
+
+            const products =
+            await response.json();
+
+            let html = '';
+
+            products.forEach(product => {
+
+                html += `
+                <a href="/product/${product.slug}"
+                class="search-item">
+
+                    <img src="/products/${product.image}">
+
+                    <div class="search-item-content">
+
+                        <div class="search-item-name">
+                            ${product.name}
+                        </div>
+
+                        <div class="search-item-weight">
+                            ${product.variants?.[0]?.label ?? ''}
+                        </div>
+
+                        <div class="search-item-bottom">
+
+                            <div class="search-item-price">
+                                ₹${product.variants?.[0]?.price ?? 0}
+                            </div>
+
+                            <button class="search-add-btn">
+                                ADD
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </a>`;
+            });
+
+            searchsuggestions.innerHTML = html;
+        });
+    }
+}
+    document.addEventListener('click', function(e)
+    {
+        if(e.target.classList.contains('recent-search-item'))
+        {
+            const value = e.target.dataset.search;
+
+            const searchInput = document.getElementById('liveSearchInput');
+
+            if(searchInput)
+            {
+                searchInput.value = value;
+
+                searchInput.dispatchEvent(new Event('keyup'));
+            }
+        }
+    });
     // ============================================================
     // VARIANT ROWS (admin panel add/remove)
     // ============================================================
@@ -164,23 +222,85 @@
      * Update the small qty badge on a variant card.
      * Called with (variantId, qty) — variantId is a string/number.
      */
-    function updateVariantBadge(variantId, qty) {
-        const radio      = document.querySelector(`input[name="product_variant_id"][value="${variantId}"]`);
-        const variantBox = radio?.closest('.variant-option')?.querySelector('.variant-box');
-        if (!variantBox) return;
-
-        let badge = variantBox.querySelector('.variant-badge');
-        if (qty > 0) {
-            if (!badge) {
-                badge = document.createElement('div');
-                badge.className = 'variant-badge';
-                variantBox.prepend(badge);
-            }
-            badge.innerText = qty;
-        } else {
-            badge?.remove();
+    function updateProductCard(productId,variantId,cartItemId,qty,stock=0) {
+        const card=document.querySelector(`.product-card[data-product="${productId}"][data-variant="${variantId}"]`);
+        if(!card) return;
+        const cartAction=card.querySelector('.cart-action');
+        if(qty<=0)
+        {
+            cartAction.innerHTML=`
+            <button type="button" class="blinkit-add-btn add-btn-main" 
+            data-product="${productId}" data-variant=${variantId}">ADD</button> `;
+            return;
         }
+        cartAction.innerHTML=`
+            <div class="blinkit-stepper small-qty-box"
+                data-cart-item="${cartItemId}"
+                data-product="${productId}"
+                data-variant="${variantId}"
+                data-stock="${stock}">
+
+                <button type="button"
+                        class="qty-btn qty-decrease">
+                    -
+                </button>
+
+                <span class="qty-count">
+                    ${qty}
+                </span>
+
+                <button type="button"
+                        class="qty-btn qty-increase">
+                    +
+                </button>
+            </div>
+        `;
     }
+
+    function updateVariantQtyBadge(variantId, qty)
+    {
+        const variantInput = document.querySelector(
+            `input[name="product_variant_id"][value="${variantId}"]`
+        );
+
+        if(!variantInput) return;
+
+        const variantBox =
+        variantInput.closest('.variant-option')
+        .querySelector('.variant-box');
+
+        let badge =
+        variantBox.querySelector('.variant-badge');
+
+        // REMOVE BADGE
+        if(qty <= 0)
+        {
+            if(badge)
+            {
+                badge.remove();
+            }
+
+            variantInput.dataset.qty = 0;
+            return;
+        }
+
+        // CREATE BADGE
+        if(!badge)
+        {
+            badge = document.createElement('div');
+
+            badge.className =
+            'variant-badge';
+
+            variantBox.appendChild(badge);
+        }
+
+        badge.innerText = qty;
+
+        // IMPORTANT
+        variantInput.dataset.qty = qty;
+    }
+
 
     /**
      * Render ADD button inside #detailsCartArea (product detail page only).
@@ -268,7 +388,8 @@
                         renderStepper(data.cartItemId, 1, variantId,stock);
                     }   
 
-                    updateVariantBadge(variantId, 1);
+                    updateProductCard(productId,variantId,data.cartItemId,1,data.stock);    
+                    updateVariantQtyBadge(variantId, 1);                
                     updateCartUI(data);
                 }
                 else
@@ -317,7 +438,8 @@
                     );
                     if (radio) radio.dataset.qty = data.quantity;
 
-                    updateVariantBadge(variantId, data.quantity);
+                    updateProductCard(stepper.dataset.product,variantId,cartItemId,data.quantity,stepper.dataset.stock);   
+                    updateVariantQtyBadge(variantId,data.quantity);
                     updateCartUI(data);
                 }
                 else
@@ -358,8 +480,8 @@
                             radio.dataset.qty= 0;
                             radio.dataset.cartItemId = '';
                         }
-                        updateVariantBadge(variantId, 0);
-
+                        updateProductCard(stepper.dataset.product,variantId,cartItemId,0,stepper.dataset.stock);
+                        updateVariantQtyBadge(variantId, 0);
                         const checked = document.querySelector('input[name="product_variant_id"]:checked');
                         if (checked?.value == variantId) {
                             renderAddBtn(variantId);
@@ -367,8 +489,9 @@
                     } else {
                         stepper.querySelector('.qty-count').innerText = data.quantity;
                         if (radio) radio.dataset.qty = data.quantity;
-                        updateVariantBadge(variantId, data.quantity);
-                    }
+                            updateProductCard(stepper.dataset.product,variantId,cartItemId,data.quantity,stepper.dataset.stock); 
+                            updateVariantQtyBadge(variantId,data.quantity);                   
+                        }
 
                     updateCartUI(data);
                 }
@@ -382,7 +505,7 @@
     // At the BOTTOM of frontend.js, expose functions globally
     window.renderAddBtn      = renderAddBtn;
     window.renderStepper     = renderStepper;
-    window.updateVariantBadge = updateVariantBadge;
+    window.updateProductCard = updateProductCard;    
     window.updateCartUI      = updateCartUI;
 
     // ============================================================
@@ -456,3 +579,77 @@
 
     });
 
+    // ============================================================
+// APPLY COUPON AJAX
+// ============================================================
+
+$(document).on('submit','#applyCouponForm',function(e){
+
+    e.preventDefault();
+
+    let form=$(this);
+
+    $.ajax({
+
+        url:form.attr('action'),
+
+        method:'POST',
+
+        data:form.serialize(),
+
+        success:function(res)
+        {
+            $('#couponMessage').html(
+                `<div class="text-success mt-2">
+                    ${res.message}
+                </div>`
+            );
+
+            refreshCartSidebar();
+        },
+
+        error:function(xhr)
+        {
+            $('#couponMessage').html(
+                `<div class="text-danger mt-2">
+                    ${xhr.responseJSON.message}
+                </div>`
+            );
+        }
+    });
+
+});
+
+// ============================================================
+// REFRESH CART SIDEBAR
+// ============================================================
+
+async function refreshCartSidebar()
+{
+    try{
+
+        const response =
+        await fetch('/cart/sidebar-content');
+
+        const html =
+        await response.text();
+
+        document.getElementById(
+            'cartDrawerContent'
+        ).innerHTML = html;
+
+        const cartDrawer =
+        document.getElementById('cartDrawer');
+
+        const bsOffcanvas =
+        bootstrap.Offcanvas.getOrCreateInstance(
+            cartDrawer
+        );
+
+        bsOffcanvas.show();
+
+    }catch(error){
+
+        console.error(error);
+    }
+}

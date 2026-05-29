@@ -19,7 +19,15 @@
 <div class="cart-items-list">
     @foreach($cart->items as $item)
     @php
-        $price    = $item->variant->price ?? $item->product->price ?? 0;
+        $variant=$item->variant;
+        if($variant && $variant->is_offer_active && $variant->discounted_price)
+        {
+            $price=$variant->discounted_price;
+        }
+        else
+        {
+            $price=$variant->price??0;
+        }
         $subtotal = $price * $item->quantity;
         $total   += $subtotal;
     @endphp
@@ -33,7 +41,33 @@
         <div class="cart-item-body">
             <div class="cart-item-name">{{ $item->product->name }}</div>
             <div class="cart-item-meta">{{ $item->variant->label ?? 'Default' }}</div>
-            <div class="cart-item-price">₹{{ $price }}</div>
+
+                <div class="cart-item-price-wrap">
+
+                    <div class="cart-item-single-price">
+
+                        ₹{{ $price }} × {{ $item->quantity }}
+
+                    </div>
+
+                    <div class="cart-item-total-price">
+
+                        ₹{{ number_format($subtotal,2) }}
+
+                    </div>
+
+                    @if($variant && $variant->is_offer_active)
+
+                        <div class="cart-item-original-price">
+
+                            ₹{{ $variant->price * $item->quantity }}
+
+                        </div>
+
+                    @endif
+
+                </div>
+
             <form class="cart-update-form" data-url="{{ url('/cart/remove/'.$item->id) }}">
                 @csrf
                 @method('DELETE')
@@ -64,8 +98,93 @@
 @php
     $deliveryFee = 25;
     $handlingFee = 5;
-    $grandTotal  = $total + $deliveryFee + $handlingFee;
+    $couponDiscount=session('coupon.discount',0);
+    $grandTotal  = $total + $deliveryFee + $handlingFee - $couponDiscount;
 @endphp
+
+{{-- COUPON SECTION --}}
+<div class="cart-coupon-box mb-3">
+
+    <div class="cart-coupon-title">
+
+        Apply Coupon
+
+    </div>
+
+    @if(session('coupon'))
+
+        <div class="applied-coupon-box">
+
+            <div>
+
+                <div class="applied-coupon-code">
+
+                    {{ session('coupon.code') }}
+
+                </div>
+
+                <small class="text-success">
+
+                    Coupon Applied Successfully
+
+                </small>
+
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+
+                <span class="fw-bold text-success">
+
+                    - ₹{{ session('coupon.discount') }}
+
+                </span>
+
+                <form action="{{ route('coupon.remove') }}"
+                      method="POST">
+
+                    @csrf
+
+                    <button type="submit"
+                            class="btn btn-sm btn-outline-danger">
+
+                        Remove
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    @else
+
+        <form id="applyCouponForm"
+              action="{{ route('apply.coupon') }}"
+              method="POST"
+              class="cart-coupon-form">
+
+            @csrf
+
+            <input type="text"
+                   name="code"
+                   class="form-control cart-coupon-input"
+                   placeholder="Enter coupon code">
+
+            <button type="submit"
+                    class="btn btn-success cart-coupon-btn">
+
+                Apply
+
+            </button>
+
+        </form>
+
+        <div id="couponMessage"></div>
+
+    @endif
+
+</div>
 
 <div class="cart-bill">
     <div class="cart-bill-title">Bill details</div>
@@ -90,6 +209,30 @@
         </span>
         <span class="cart-bill-val">₹{{ $handlingFee }}</span>
     </div>
+
+    @if(session('coupon'))
+
+    <div class="cart-bill-row">
+
+        <span class="d-flex align-items-center gap-2">
+
+            <i class="bi bi-ticket-perforated"
+            style="color:#16a34a;font-size:13px;"></i>
+
+            Coupon Discount
+
+        </span>
+
+        <span class="cart-bill-val text-success">
+
+            - ₹{{ session('coupon.discount') }}
+
+        </span>
+
+    </div>
+
+    @endif
+
     <div class="cart-bill-divider"></div>
     <div class="cart-bill-row cart-bill-grand">
         <span>Grand Total</span>

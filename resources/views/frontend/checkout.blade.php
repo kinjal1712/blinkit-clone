@@ -172,16 +172,7 @@
 
             </label>
 
-        </div>
-
-            <div class="coupon-box">
-                <input type="text" id="couponCode" class="form-control" placeholder="Enter Coupon Code">
-                <button type="button" id="applyCouponBtn" class="btn btn-success">
-                    Apply
-                </button>
-            </div>
-        
-            <div id="couponMessage"></div>
+</div>
 
     </div>
 
@@ -200,9 +191,26 @@
                 @foreach($cart->items as $item)
 
                 @php
-                    $price    = $item->variant ? $item->variant->price : $item->product->price;
+
+                    $variant = $item->variant;
+
+                    if(
+                        $variant &&
+                        $variant->is_offer_active &&
+                        $variant->discounted_price
+                    ){
+                        $price = $variant->discounted_price;
+                    }
+                    else{
+                        $price = $variant->price ?? 0;
+                    }
+
+                    $originalPrice = $variant->price ?? 0;
+
                     $subtotal = $price * $item->quantity;
-                    $total   += $subtotal;
+
+                    $total += $subtotal;
+
                 @endphp
 
                 <div class="modern-order-item">
@@ -232,11 +240,34 @@
 
                     <div class="modern-order-right">
 
-                        <div class="modern-order-qty">
+                    <div class="modern-order-qty d-flex align-items-center gap-2 flex-wrap">
+
+                        <span>
 
                             {{ $item->quantity }} × ₹{{ $price }}
 
-                        </div>
+                        </span>
+
+                        @if(
+                            $variant &&
+                            $variant->is_offer_active
+                        )
+
+                            <span class="checkout-original-price">
+
+                                ₹{{ $originalPrice }}
+
+                            </span>
+
+                            <span class="checkout-off-badge">
+
+                                {{ $variant->discount_percentage }}% OFF
+
+                            </span>
+
+                        @endif
+
+                    </div>
 
                         <div class="modern-order-total">
 
@@ -255,7 +286,7 @@
 
 
             @php
-                $discount=session('discount',0);
+                $discount=session('coupon.discount',0);
                 $grandTotal = $total + $deliveryFee + $handlingFee - $discount;
             @endphp
 
@@ -290,13 +321,27 @@
 
                 </div>
 
-                @if(session('discount'))
-                    <div class="bill-row text-success">
-                        <span>Coupon Discount</span>
-                        <span> -₹{{ session('discount') }}
-                        </span>
-                    </div>
+                @if(session('coupon'))
+
+                <div class="modern-bill-row text-success">
+
+                    <span>
+
+                        Coupon Discount
+                        ({{ session('coupon.code') }})
+
+                    </span>
+
+                    <span>
+
+                        - ₹{{ session('coupon.discount') }}
+
+                    </span>
+
+                </div>
+
                 @endif
+
                 <div class="modern-bill-divider">
                     
                 </div>
@@ -351,6 +396,7 @@
 @section('scripts')
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
+
 // Payment method toggle UI
 document.querySelectorAll('input[name="payment_method"]').forEach(radio => {
 
@@ -403,131 +449,317 @@ function showSuccess() {
     }
 
 }
+const hasAddress = @json((bool) $address);
+const checkoutBtn =
+document.getElementById('checkoutBtn');
 
-document.getElementById('checkoutBtn').addEventListener('click', async function(e) {
+checkoutBtn.addEventListener(
+'click',
+async function(e)
+{
     e.preventDefault();
 
-    const method = document.querySelector('input[name="payment_method"]:checked').value;
-    const btn = this;
-    btn.disabled = true;
-    btn.querySelector('.modern-pay-text').innerHTML = 
-    `<span class="spinner-border spinner-border-sm me-2"></span> Processing...`;
-    btn.style.opacity = '.8';
-    btn.style.pointerEvents = 'none';
+    if(!hasAddress)
+    {
+        Swal.fire({
 
-    // COD
-    if (method === 'cod') {
-        const res = await fetch('{{ route("place.order") }}', {
-            method: 'POST',
-            headers: {
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                'Accept': 'application/json'
-            }
+            icon:'warning',
+
+            title:'Address Required',
+
+            text:'Please add/select delivery address first.',
+
+            confirmButtonColor:'#0c831f'
+
         });
-        const data = await res.json();
-        if (data.success) {
-            window.location.href = "/my-orders";
-        } else {
-            alert(data.message ?? 'Something went wrong');
-            btn.disabled = false;
-            btn.querySelector('.modern-pay-text').innerHTML = `Pay Now <i class="bi bi-chevron-right ms-1"></i>`;
-        }
+
         return;
     }
 
-    // Razorpay
-    const response = await fetch('/razorpay/order', {
-        method: 'POST',
-        headers: {
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-            'Accept': 'application/json'
-        }
-    });
+    const method =
+    document.querySelector(
+    'input[name="payment_method"]:checked'
+    ).value;
 
-    const data = await response.json();
+    const btn = this;
 
-    if (!data.success) {
-        alert(data.message);
-        btn.disabled = false;
-        btn.querySelector('.modern-pay-text').innerHTML = `Pay Now <i class="bi bi-chevron-right ms-1"></i>`;
-        return;
-    }
+    btn.disabled = true;
 
-    const options = {
-        key: data.key,
-        amount: data.amount,
-        currency: "INR",
-        name: "Blinkit",
-        description: "Order Payment",
-        order_id: data.order_id,
-        handler: async function(response) {
-            const verifyResponse = await fetch('/razorpay/verify', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-                },
-                body: JSON.stringify({
-                    razorpay_payment_id: response.razorpay_payment_id,
-                    razorpay_order_id:   response.razorpay_order_id,
-                    razorpay_signature:  response.razorpay_signature
-                })
-            });
-            const verifyData = await verifyResponse.json();
-            if (verifyData.success) {
-                showSuccess();
-            } else {
-                alert('Verification failed: ' + verifyData.message);
-                btn.disabled = false;
-                btn.querySelector('.modern-pay-text').innerHTML = `Pay Now <i class="bi bi-chevron-right ms-1"></i>`;
-            }
-        },
-        prefill: { name: data.name, email: data.email, contact: data.contact },
-        theme: { color: "#0c831f" }
-    };
+    const btnText =
+    btn.querySelector('.modern-pay-text');
 
-    const rzp = new Razorpay(options);
-    rzp.on('payment.failed', function() {
-        btn.disabled = false;
-        btn.querySelector('.modern-pay-text').innerHTML = `Pay Now <i class="bi bi-chevron-right ms-1"></i>`;
-    });
-    rzp.open();
-});
+    btnText.innerHTML =
+    `<span class="spinner-border spinner-border-sm me-2"></span> Processing...`;
 
-    document.getElementById('applyCouponBtn').addEventListener('click',async function() {
-        const code=document.getElementById('couponCode').value;
-        const response=await fetch('{{ route("apply.coupon") }}',
+    // =========================
+    // CASH ON DELIVERY
+    // =========================
+
+    if(method === 'cod')
+    {
+        try{
+
+            const response =
+            await fetch(
+            '{{ route("place.order") }}',
             {
-                method:"POST",
-                headers:{
-                    'Content-Type':'application/json',
-                    'X-CSRF-TOKEN':document.querySelector('meta[name="csrf-token"]').content
-                },
-                body:JSON.stringify({
-                    code:code
-                })
+                method:'POST',
+
+                headers:
+                {
+                    'X-CSRF-TOKEN':
+                    document.querySelector(
+                    'meta[name="csrf-token"]'
+                    ).content,
+
+                    'Accept':'application/json'
+                }
             });
-            const data= await response.json();
-            const messageBox=document.getElementById('couponMessage');
+
+            const data =
+            await response.json();
+
             if(data.success)
             {
-                messageBox.innerHTML=
-                `
-                <div class="alert alert-success mt-2">
-                    ${data.message}
-                </div>
-                `;
-                location.reload();
+                Swal.fire({
+
+                    icon:'success',
+
+                    title:'Order Placed 🎉',
+
+                    text:'Your order has been placed successfully.',
+
+                    confirmButtonColor:'#0c831f',
+
+                    confirmButtonText:'View Orders'
+
+                }).then(()=>{
+
+                    window.location.href =
+                    '/my-orders';
+
+                });
             }
-            else
+            else{
+
+                Swal.fire({
+
+                    icon:'error',
+
+                    title:'Order Failed',
+
+                    text:data.message ??
+                    'Something went wrong'
+
+                });
+
+                resetCheckoutButton();
+            }
+
+        }catch(error){
+
+            Swal.fire({
+
+                icon:'error',
+
+                title:'Server Error',
+
+                text:'Please try again'
+
+            });
+
+            resetCheckoutButton();
+        }
+
+        return;
+    }
+
+    // =========================
+    // RAZORPAY
+    // =========================
+
+    try{
+
+        const response =
+        await fetch('/razorpay/order',
+        {
+            method:'POST',
+
+            headers:
             {
-                messageBox.innerHTML=
-                `
-                <div class="alert alert-danger mt-2">
-                    ${data.message}
-                </div>
-                `;
-            }      
-    });
+                'X-CSRF-TOKEN':
+                document.querySelector(
+                'meta[name="csrf-token"]'
+                ).content,
+
+                'Accept':'application/json'
+            }
+        });
+
+        const data =
+        await response.json();
+
+        if(!data.success)
+        {
+            Swal.fire({
+
+                icon:'warning',
+
+                title:'Checkout Error',
+
+                text:data.message
+
+            });
+
+            resetCheckoutButton();
+
+            return;
+        }
+
+        const options = {
+
+            key:data.key,
+
+            amount:data.amount,
+
+            currency:"INR",
+
+            name:"Blinkit",
+
+            description:"Order Payment",
+
+            order_id:data.order_id,
+
+            prefill:
+            {
+                name:data.name,
+                email:data.email,
+                contact:data.contact
+            },
+
+            theme:
+            {
+                color:"#0c831f"
+            },
+
+            handler: async function(response)
+            {
+                const verifyResponse =
+                await fetch('/razorpay/verify',
+                {
+                    method:'POST',
+
+                    headers:
+                    {
+                        'Content-Type':
+                        'application/json',
+
+                        'X-CSRF-TOKEN':
+                        document.querySelector(
+                        'meta[name="csrf-token"]'
+                        ).content
+                    },
+
+                    body:JSON.stringify({
+
+                        razorpay_payment_id:
+                        response.razorpay_payment_id,
+
+                        razorpay_order_id:
+                        response.razorpay_order_id,
+
+                        razorpay_signature:
+                        response.razorpay_signature
+
+                    })
+                });
+
+                const verifyData =
+                await verifyResponse.json();
+
+                if(verifyData.success)
+                {
+                    Swal.fire({
+
+                        icon:'success',
+
+                        title:'Payment Successful 🎉',
+
+                        text:'Your order has been placed successfully.',
+
+                        confirmButtonColor:'#0c831f',
+
+                        confirmButtonText:'View Orders'
+
+                    }).then(()=>{
+
+                        window.location.href =
+                        '/my-orders';
+
+                    });
+                }
+                else{
+
+                    Swal.fire({
+
+                        icon:'error',
+
+                        title:'Verification Failed',
+
+                        text:verifyData.message
+
+                    });
+
+                    resetCheckoutButton();
+                }
+            }
+        };
+
+        const rzp =
+        new Razorpay(options);
+
+        rzp.on('payment.failed',
+        function(){
+
+            Swal.fire({
+
+                icon:'error',
+
+                title:'Payment Failed',
+
+                text:'Your payment could not be completed.'
+
+            });
+
+            resetCheckoutButton();
+        });
+
+        rzp.open();
+
+    }catch(error){
+
+        Swal.fire({
+
+            icon:'error',
+
+            title:'Server Error',
+
+            text:'Please try again'
+
+        });
+
+        resetCheckoutButton();
+    }
+
+    function resetCheckoutButton()
+    {
+        btn.disabled = false;
+
+        btnText.innerHTML =
+        `Pay Now <i class="bi bi-chevron-right ms-1"></i>`;
+    }
+});
+
+
 </script>
 @endsection

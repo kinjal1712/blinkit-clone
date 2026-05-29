@@ -14,7 +14,7 @@
         Add Category
 
     </a>
-        <button class="btn btn-dark" data-bs-toggle="modal" data-bs-target="#subcategoryModal">+ Add Subcategory</button>
+        <button class="btn btn-dark" data-bs-toggle="modal" data-bs-target="#subcategoryModal" type="button">+ Add Subcategory</button>
 
 </div>
 
@@ -22,15 +22,17 @@
 
     <div class="card-body">
 
-        <table class="table table-bordered align-middle">
+        <div class="table-responsive">
+            <table class="table align-middle admin-table">
 
-            <thead class="table-success">
+            <thead class="admin-table-head">
 
                 <tr>
 
                     <th>ID</th>
                     <th>Image</th>
                     <th>Name</th>
+                    <th>Subcategory</th>
                     <th>
                         Action
                     </th>
@@ -67,33 +69,41 @@
                     </td>
 
                     <td>
+                        <span class="badge bg-light text-dark border">
+                            {{ $category->subcategories->count() }}
+                        </span>
+                    </td>
 
-                        <a href="{{ route('category.edit',$category->id) }}"
-                           class="btn btn-primary btn-sm">
+                    <td>
+                        <div class="d-flex gap-2">
 
-                            Edit
+                            <a href="{{ route('category.edit',$category->id) }}"
+                            class="btn btn-primary btn-sm">
 
-                        </a>
+                                <i class="bi bi-pencil-square"></i>
 
-                        <form id="delete-form-{{ $category->id }}"
-                            action="{{ route('category.destroy',$category->id) }}"
-                            method="POST"
-                            class="d-inline">
+                            </a>
 
-                            @csrf
-                            @method('DELETE')
+                            <form id="delete-form-{{ $category->id }}"
+                                action="{{ route('category.destroy',$category->id) }}"
+                                method="POST">
 
-                            <button type="button"
-                                    onclick="confirmDelete(
-                                    'delete-form-{{ $category->id }}'
-                                    )"
-                                    class="btn btn-danger btn-sm">
+                                @csrf
+                                @method('DELETE')
 
-                                Delete
+                                <button type="button"
+                                        onclick="confirmDelete(
+                                        'delete-form-{{ $category->id }}'
+                                        )"
+                                        class="btn btn-danger btn-sm">
 
-                            </button>
+                                    <i class="bi bi-trash"></i>
 
-                        </form>
+                                </button>
+
+                            </form>
+
+                        </div>
 
                     </td>
 
@@ -105,6 +115,7 @@
 
         </table>
 
+    </div>
     </div>
 
 </div>

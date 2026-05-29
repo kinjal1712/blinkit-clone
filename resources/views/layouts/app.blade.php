@@ -13,174 +13,14 @@
 
     @vite([
         'resources/css/app.css',
-        'resources/js/app.js'
+        'resources/js/app.js',
+        'resources/css/admin.css'
     ])
+        <meta name="csrf-token" content="{{ csrf_token() }}">
+
 
     <link rel="stylesheet"
     href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-
-    <style>
-
-        body{
-
-            background:#f5f7fb;
-
-            font-family:
-            Inter,
-            sans-serif;
-        }
-
-        .sidebar{
-
-            width:260px;
-
-            height:100vh;
-
-            position:fixed;
-
-            left:0;
-
-            top:0;
-
-            background:white;
-
-            border-right:
-            1px solid #ececec;
-
-            padding:25px;
-        }
-
-        .brand{
-
-            font-size:32px;
-
-            font-weight:800;
-
-            color:#0aad0a;
-
-            margin-bottom:40px;
-        }
-
-        .sidebar-link{
-
-            display:flex;
-
-            align-items:center;
-
-            padding:14px 18px;
-
-            border-radius:16px;
-
-            color:#555;
-
-            text-decoration:none;
-
-            margin-bottom:10px;
-
-            font-weight:600;
-
-            transition:0.3s;
-        }
-
-        .sidebar-link:hover{
-
-            background:#0aad0a;
-
-            color:white;
-        }
-
-        .sidebar-link i{
-
-            margin-right:12px;
-
-            font-size:18px;
-        }
-
-        .main-content{
-
-            margin-left:260px;
-
-            padding:30px;
-        }
-
-        .topbar{
-
-            background:white;
-
-            border-radius:22px;
-
-            padding:18px 25px;
-
-            margin-bottom:30px;
-
-            display:flex;
-
-            justify-content:space-between;
-
-            align-items:center;
-
-            box-shadow:
-            0 4px 20px
-            rgba(0,0,0,0.04);
-        }
-
-        .content-card{
-
-            background:white;
-
-            border-radius:24px;
-
-            padding:25px;
-
-            box-shadow:
-            0 4px 20px
-            rgba(0,0,0,0.04);
-        }
-
-        .btn-success{
-
-            background:#0aad0a !important;
-
-            border:none !important;
-
-            border-radius:14px;
-
-            padding:10px 20px;
-
-            font-weight:600;
-        }
-
-        .table{
-
-            vertical-align:middle;
-        }
-
-        .table th{
-
-            border:none;
-
-            color:#777;
-
-            font-size:14px;
-        }
-
-        .table td{
-
-            border:none;
-        }
-
-        .product-image{
-
-            width:70px;
-
-            height:70px;
-
-            border-radius:18px;
-
-            object-fit:cover;
-        }
-
-    </style>
 
 </head>
 
@@ -195,7 +35,7 @@
     </div>
 
     <a href="/dashboard"
-       class="sidebar-link">
+       class="sidebar-link {{ request()->is('dashboard') ? 'active' : '' }}">
 
         <i class="bi bi-grid"></i>
 
@@ -204,7 +44,7 @@
     </a>
 
     <a href="/category"
-       class="sidebar-link">
+       class="sidebar-link {{ request()->is('category*') ? 'active' : '' }}">
 
         <i class="bi bi-tags"></i>
 
@@ -213,7 +53,7 @@
     </a>
 
     <a href="/product"
-       class="sidebar-link">
+       class="sidebar-link {{ request()->is('product*') ? 'active' : '' }}">
 
         <i class="bi bi-bag"></i>
 
@@ -222,9 +62,16 @@
     </a>
 
     <a href="{{route('admin.orders')}}" 
-        class="sidebar-link">
+        class="sidebar-link {{ request()->is('admin/orders*') ? 'active' : '' }}">
         <i class="bi bi-cart"></i>
         Orders
+    </a>
+
+    <a href="{{ route('coupon.index') }}" 
+    class="sidebar-link {{ request()->is('coupon*') ? 'active' : '' }}">
+        <i class="bi bi-ticket-perforated me-2"></i>
+
+        Coupons
     </a>
 
     <a href="/"
@@ -260,22 +107,22 @@
 
         <div class="d-flex align-items-center">
 
-            <div class="me-3 text-end">
+        <div class="me-3 text-end">
 
-                <h6 class="mb-0 fw-bold">
+            <h6 class="mb-0 fw-bold">
 
-                    {{ auth()->user()->name ?? 'Admin' }}
+                {{ auth()->user()->name ?? 'Admin' }}
 
-                </h6>
+            </h6>
 
-                <small class="text-muted">
+            <small class="text-muted">
 
                     Admin
 
-                </small>
+            </small>
 
-            </div>
-        </div>
+</div>
+</div>
 
     </div>
 

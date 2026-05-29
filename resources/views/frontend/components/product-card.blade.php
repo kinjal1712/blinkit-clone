@@ -1,6 +1,24 @@
-<div class="product-card">
+@php
+
+$firstVariant = $product->variants->first();
+$isOutOfStock=!$firstVariant || $firstVariant->stock<=0;
+
+@endphp
+<div class="product-card {{$isOutOfStock ? 'out-stock-card' : '' }}"
+    data-product="{{ $product->id }}" data-variant="{{ $firstVariant?->id }}">
 
     <div class="product-image-wrapper">
+        @if($firstVariant && $firstVariant->is_offer_active)
+            <div class="product-offer-badge">
+                {{ intval($firstVariant->discount_percentage) }}% OFF
+            </div>
+        @endif
+
+        @if($isOutOfStock)
+        <div class="out-stock-overlay-badge">
+            Out Of stock
+        </div>
+        @endif
 
         <a href="{{ route('product.details',$product->slug) }}"
            class="text-decoration-none text-dark">
@@ -30,55 +48,125 @@
 
         <div class="product-footer">
 
-            <div class="product-price">
-                ₹{{ $product->variants->min('price') }}
+            <div class="product-price-wrap">
+
+                @if($firstVariant && $firstVariant->is_offer_active)
+
+                    <div class="product-discount-price">
+
+                        ₹{{ $firstVariant->discounted_price }}
+
+                    </div>
+
+                    <div class="product-original-price">
+
+                        ₹{{ $firstVariant->price }}
+
+                    </div>
+
+                @else
+
+                    <div class="product-discount-price">
+
+                        ₹{{ $firstVariant?->price }}
+
+                    </div>
+
+                @endif
+
             </div>
 
-            <div class="cart-action">
+           <div class="cart-action">
 
-                @auth
+        @if($isOutOfStock)
 
-                <form class="add-to-cart-form">
+            <button type="button"
+                    class="blinkit-out-stock-btn"
+                    disabled>
 
-                    @csrf
+                SOLD OUT
 
-                    <input type="hidden"
-                           name="product_id"
-                           value="{{ $product->id }}">
+            </button>
 
-                    <input type="hidden"
-                           name="product_variant_id"
-                           value="{{ $product->variants->first()?->id }}">
+        @else
 
+            @php
+                $cartQty = 0;
 
-                    <button type="submit" class="blinkit-add-btn add-btn-main"
-                        data-product="{{ $product->id }}"
-                        data-variant="{{ $product->variants->first()?->id }}"
-                            style="
-                                width:76px;
-                                height:36px;
-                                border-radius:8px;
-                                font-size:13px;
-                            ">
+                if(auth()->check())
+                {
+                    $cart = auth()->user()
+                        ->cart;
 
-                        ADD +
+                    if($cart)
+                    {
+                        $cartItem = $cart->items
+                            ->where('product_id',$product->id)
+                            ->where('product_variant_id',$firstVariant?->id)
+                            ->first();
+
+                        $cartQty = $cartItem?->quantity ?? 0;
+                    }
+                }
+            @endphp
+
+            @if($cartQty > 0)
+
+                <div class="blinkit-stepper small-qty-box"      
+                data-cart-item="{{ $cartItem->id }}"
+                data-product="{{ $product->id }}"
+                data-variant-id="{{ $firstVariant?->id }}"
+                data-stock="{{ $firstVariant?->stock }}">
+
+                    <button type="button"
+                            class="qty-btn qty-decrease">
+                        -
 
                     </button>
 
-                </form>
+                    <span class="qty-count">
+
+                        {{ $cartQty }}
+
+                    </span>
+
+                        <button type="button"
+                                class="qty-btn qty-increase">
+                            +
+
+                        </button>
+
+                    </div>
+
+                @else
+
+                @auth
+
+                    <button type="button"
+                            class="blinkit-add-btn add-btn-main"
+                            data-product="{{ $product->id }}"
+                            data-variant="{{ $firstVariant?->id }}">
+
+                        ADD
+
+                    </button>
 
                 @else
 
                 <a href="{{ route('login') }}"
-                   class="add-btn-main d-flex align-items-center justify-content-center text-decoration-none">
+                class="add-btn-main d-flex align-items-center justify-content-center text-decoration-none">
 
-                    ADD +
+                    ADD
 
                 </a>
 
                 @endauth
 
-            </div>
+            @endif
+
+        @endif
+
+    </div>
 
         </div>
 

@@ -278,7 +278,7 @@
                                         @enderror
                             </div>
 
-                            <div class="col-md-3">
+                            <div class="col-md-2">
 
                                 <input type="number"
                                        name="variant_price[]"
@@ -296,7 +296,38 @@
 
                             </div>
 
-                            <div class="col-md-3">
+                            <div class="col-md-2">
+
+                                <input type="number"
+                                    name="variant_discount[]"
+                                    value="{{ $variant->discount_percentage }}"
+                                    class="form-control"
+                                    placeholder="Discount %">
+
+                            </div>
+
+                            <div class="col-md-1 d-flex align-items-center">
+
+                                <div class="form-check">
+
+                                    <input type="checkbox"
+                                        name="variant_offer_active[{{ $loop->index }}]"
+                                        value="1"
+                                        class="form-check-input"
+
+                                        {{ $variant->is_offer_active ? 'checked' : '' }}>
+
+                                    <label class="form-check-label">
+
+                                        Offer
+
+                                    </label>
+
+                                </div>
+
+                            </div>
+
+                            <div class="col-md-2">
 
                                 <input type="number"
                                        name="variant_stock[]"

@@ -45,7 +45,10 @@ class RegisteredUserController extends Controller
         event(new Registered($user));
 
         Auth::login($user);
-
+        session()->flash(
+            'success',
+            'Account created successfully 🎉'
+        );
         return redirect()->route('home');
     }
 }

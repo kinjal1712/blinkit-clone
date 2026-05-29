@@ -12,10 +12,17 @@ use App\Http\Controllers\AddressController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CouponController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\DeliveryTrackingController;
+use App\Http\Controllers\DashboardController;
+use App\Exports\ProductsExport;
+use App\Exports\ProductsImport;
 
 
 Route::view('/dashboard','dashboard')->middleware(['auth', 'verified','admin'])->name('dashboard');
-
+Route::get('/products/export',function(){
+    return Excel::download(new ProductsExport,'products.xlsx');
+})->name('products.export');
+Route::post('/products/import',[ProductController::class,'import'])->name('products.import');
 Route::get('/',[FrontendController::class,'home'])->name('home');
 
 Route::middleware('auth')->group(function () {
@@ -32,6 +39,8 @@ Route::middleware('auth','admin')->group(function()
     Route::get('/admin/orders',[CheckoutController::class,'adminOrders'])->name('admin.orders');
     Route::get('/admin/orders/{id}',[CheckoutController::class,'showAdminOrder'])->name('admin.orders.show');
     Route::post('/admin/orders/{id}/status',[CheckoutController::class,'updateOrderStatus'])->name('admin.orders.status');
+    Route::get('/dashboard',[DashboardController::class,'index'])->name('dashboard');
+    Route::resource('coupon',CouponController::class);
 });
 
 Route::post('/firebase-login',[AuthController::class,'firebaseLogin']);
@@ -53,6 +62,10 @@ Route::post('/razorpay/order',[CheckoutController::class,'createOrder']);
 Route::post('/razorpay/verify',[CheckoutController::class,'verifyPayment']);
 Route::post('/apply-coupon',[CouponController::class,'applyCoupon'])->name('apply.coupon');
 Route::post('/notifications/read',[NotificationController::class,'markAsRead'])->name('notifications.read');
+Route::post('/delivery/update-location/{order}',[DeliveryTrackingController::class,'updateLocation'])->name('delivery.update.location');    
+Route::post('/order-delivered/{order}',[CheckoutController::class,'markDelivered']);
+Route::post('/update-order-status/{order}',[CheckoutController::class,'autoUpdateStatus']);
+Route::get('/cart/sidebar-content',[CartController::class,'sidebarContent']);
 });
 
 Route::get('/product/{slug}',[FrontendController::class,'productDetails'])->name('product.details');
@@ -63,9 +76,16 @@ Route::get('/get-subcategories/{id}',[SubcategoryController::class,'getSubcatego
 
 Route::get('/categories/{categorySlug}/{subcategorySlug}',[FrontendController::class,'subcategoryProducts'])->name('subcategory.products');
 
-Route::get('/search-suggestions',[FrontendController::class,'searchSuggestions'])->name('searchSuggetions');
+Route::get('/search',[FrontendController::class,'searchPage'])->name('search.page');
+Route::get('/search-suggestions',[FrontendController::class,'search']);
+Route::get('/search-clear', function ()
+{
+    session()->forget('recent_searches');
 
+    return redirect('/search');
+})->name('search.clear');
 
+Route::post('/remove-coupon',[CouponController::class,'removeCoupon'])->name('coupon.remove');
 
 require __DIR__.'/auth.php';
     

@@ -2,70 +2,318 @@
 
 @section('content')
 
-<div class="container py-4">
+<div class="container-fluid py-4">
 
-    <h3 class="fw-bold mb-4">
-        Orders Management
-    </h3>
+    {{-- PAGE HEADER --}}
+    <div class="d-flex justify-content-between align-items-center mb-4">
 
-    <div class="d-flex gap-3 mb-4">
+        <div>
 
-    <select class="form-select w-auto">
-        <option>All Orders</option>
-        <option>Pending</option>
-        <option>Delivered</option>
-    </select>
+            <h3 class="fw-bold mb-1">
 
-    <input type="text"
-           class="form-control w-25"
-           placeholder="Search Order ID">
+                Orders Management
+
+            </h3>
+
+            <p class="text-muted mb-0">
+
+                Manage and monitor all customer orders
+
+            </p>
+
+        </div>
 
     </div>
 
+    {{-- STATS CARDS --}}
+    <div class="row g-4 mb-4">
+
+        <div class="col-md-3">
+
+            <div class="content-card dashboard-card">
+
+                <div class="d-flex justify-content-between align-items-center">
+
+                    <div>
+
+                        <div class="text-muted mb-2">
+
+                            Total Orders
+
+                        </div>
+
+                        <h3 class="fw-bold mb-0">
+
+                            {{ $orders->total() }}
+
+                        </h3>
+
+                    </div>
+
+                    <div class="dashboard-icon bg-primary-subtle text-primary">
+
+                        <i class="bi bi-bag-check-fill"></i>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-3">
+
+            <div class="content-card dashboard-card">
+
+                <div class="d-flex justify-content-between align-items-center">
+
+                    <div>
+
+                        <div class="text-muted mb-2">
+
+                            Pending
+
+                        </div>
+
+                        <h3 class="fw-bold mb-0 text-warning">
+
+                            {{ $orders->where('status','pending')->count() }}
+
+                        </h3>
+
+                    </div>
+
+                    <div class="dashboard-icon bg-warning-subtle text-warning">
+
+                        <i class="bi bi-clock-history"></i>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-3">
+
+            <div class="content-card dashboard-card">
+
+                <div class="d-flex justify-content-between align-items-center">
+
+                    <div>
+
+                        <div class="text-muted mb-2">
+
+                            Delivered
+
+                        </div>
+
+                        <h3 class="fw-bold mb-0 text-success">
+
+                            {{ $orders->where('status','delivered')->count() }}
+
+                        </h3>
+
+                    </div>
+
+                    <div class="dashboard-icon bg-success-subtle text-success">
+
+                        <i class="bi bi-check-circle-fill"></i>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-3">
+
+            <div class="content-card dashboard-card">
+
+                <div class="d-flex justify-content-between align-items-center">
+
+                    <div>
+
+                        <div class="text-muted mb-2">
+
+                            Revenue
+
+                        </div>
+
+                        <h3 class="fw-bold mb-0 text-success">
+
+                            ₹{{ number_format($orders->sum('total_amount'),2) }}
+
+                        </h3>
+
+                    </div>
+
+                    <div class="dashboard-icon bg-success-subtle text-success">
+
+                        <i class="bi bi-currency-rupee"></i>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    {{-- FILTER BAR --}}
+    <div class="content-card mb-4">
+
+        <form method="GET">
+
+            <div class="row g-3 align-items-center">
+
+                <div class="col-md-4">
+
+                    <div class="position-relative">
+
+                        <i class="bi bi-search product-search-icon"></i>
+
+                        <input type="text"
+                               name="search"
+                               value="{{ request('search') }}"
+                               class="form-control product-search-input"
+                               placeholder="Search order id or customer...">
+
+                    </div>
+
+                </div>
+
+                <div class="col-md-3">
+
+                    <select name="status"
+                            class="form-select product-filter-select">
+
+                        <option value="">
+
+                            All Status
+
+                        </option>
+
+                        <option value="pending"
+                            {{ request('status') == 'pending' ? 'selected' : '' }}>
+
+                            Pending
+
+                        </option>
+
+                        <option value="confirmed"
+                            {{ request('status') == 'confirmed' ? 'selected' : '' }}>
+
+                            Confirmed
+
+                        </option>
+
+                        <option value="out_for_delivery"
+                            {{ request('status') == 'out_for_delivery' ? 'selected' : '' }}>
+
+                            Out For Delivery
+
+                        </option>
+
+                        <option value="delivered"
+                            {{ request('status') == 'delivered' ? 'selected' : '' }}>
+
+                            Delivered
+
+                        </option>
+
+                        <option value="cancelled"
+                            {{ request('status') == 'cancelled' ? 'selected' : '' }}>
+
+                            Cancelled
+
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="col-md-2">
+
+                    <button class="btn btn-success w-100">
+
+                        Filter
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </form>
+
+    </div>
+
+    {{-- TABLE --}}
     <div class="card border-0 shadow-sm rounded-4">
 
-        <div class="card-body table-responsive">
+        <div class="card-body p-0">
 
-            <table class="table align-middle">
+            <div class="table-responsive">
 
-                <thead>
+                <table class="table align-middle admin-table mb-0">
 
-                    <tr>
+                    <thead class="admin-table-head">
 
-                        <th>ID</th>
+                        <tr>
 
-                        <th>Customer</th>
+                            <th>Order ID</th>
 
-                        <th>Products</th>
+                            <th>Customer</th>
 
-                        <th>Total</th>
+                            <th>Products</th>
 
-                        <th>Payment</th>
+                            <th>Total</th>
 
-                        <th>Status</th>
+                            <th>Payment</th>
 
-                        <th>Date</th>
+                            <th>Status</th>
 
-                        <th>Action</th>
+                            <th>Date</th>
 
-                    </tr>
+                            <th class="text-center">
 
-                </thead>
+                                Action
 
-                <tbody>
+                            </th>
 
-                    @foreach($orders as $order)
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @forelse($orders as $order)
 
                         <tr>
 
                             <td>
-                                #{{ $order->id }}
+
+                                <div class="fw-bold">
+
+                                    #{{ $order->id }}
+
+                                </div>
+
                             </td>
 
                             <td>
 
-                                <div>
+                                <div class="fw-semibold">
+
                                     {{ $order->user->name }}
+
                                 </div>
 
                                 <small class="text-muted">
@@ -76,96 +324,98 @@
 
                             </td>
 
-                            <td>
+                            <td style="min-width:220px;">
 
-                                @foreach($order->items as $item)
+                                @foreach($order->items->take(2) as $item)
 
-                                    <div class="mb-2">
+                                    <div class="mb-1">
 
                                         {{ $item->product->name }}
 
-                                        <small class="text-muted">
+                                        <span class="text-muted">
 
-                                            ({{ $item->quantity }})
+                                            × {{ $item->quantity }}
 
-                                        </small>
+                                        </span>
 
                                     </div>
 
                                 @endforeach
 
-                            </td>
+                                @if($order->items->count() > 2)
 
-                            <td>
+                                    <small class="text-success">
 
-                                ₹{{ $order->total_amount }}
+                                        +{{ $order->items->count()-2 }} more items
 
-                            </td>
-
-                            <td>
-
-                            {{ $order->payment_method }}
+                                    </small>
+                                @endif
 
                             </td>
 
                             <td>
 
-                                <form action="{{ route('admin.orders.status',$order->id) }}"
-                                      method="POST">
+                                <div class="fw-bold text-success">
 
-                                    @csrf
-                                    <select name="status"
-                                            onchange="this.form.submit()"
-                                            class="form-select">
+                                    ₹{{ number_format($order->total_amount,2) }}
 
-                                        <option
-                                            value="pending"
+                                </div>
 
-                                            {{ $order->status=='pending'?'selected':'' }}>
+                            </td>
 
-                                            Pending
+                            <td>
 
-                                        </option>
+                                <span class="badge bg-light text-dark border rounded-pill px-3 py-2">
 
-                                        <option
-                                            value="confirmed"
+                                    {{ ucfirst($order->payment_method) }}
 
-                                            {{ $order->status=='confirmed'?'selected':'' }}>
+                                </span>
 
-                                            Confirmed
+                            </td>
 
-                                        </option>
+                            <td>
 
-                                        <option
-                                            value="out_for_delivery"
+                                @if($order->status == 'pending')
 
-                                            {{ $order->status=='out_for_delivery'?'selected':'' }}>
+                                    <span class="badge bg-warning text-dark rounded-pill px-3 py-2">
 
-                                            Out For Delivery
+                                        Pending
 
-                                        </option>
+                                    </span>
 
-                                        <option
-                                            value="delivered"
+                                @elseif($order->status == 'confirmed')
 
-                                            {{ $order->status=='delivered'?'selected':'' }}>
+                                    <span class="badge bg-info rounded-pill px-3 py-2">
 
-                                            Delivered
+                                        Confirmed
 
-                                        </option>
+                                    </span>
 
-                                        <option
-                                            value="cancelled"
+                                @elseif($order->status == 'out_for_delivery')
 
-                                            {{ $order->status=='cancelled'?'selected':'' }}>
+                                    <span class="badge bg-primary rounded-pill px-3 py-2">
 
-                                            Cancelled
+                                        Out For Delivery
 
-                                        </option>
+                                    </span>
 
-                                    </select>
+                                @elseif($order->status == 'delivered')
 
-                                </form>
+                                    <span class="badge bg-success rounded-pill px-3 py-2">
+
+                                        Delivered
+
+                                    </span>
+
+                                @else
+
+                                    <span class="badge bg-danger rounded-pill px-3 py-2">
+
+                                        Cancelled
+
+                                    </span>
+
+                                @endif
 
                             </td>
 
@@ -173,23 +423,57 @@
 
                                 {{ $order->created_at->format('d M Y') }}
 
+                                <br>
+
+                                <small class="text-muted">
+
+                                    {{ $order->created_at->format('h:i A') }}
+
+                                </small>
+
                             </td>
 
-                            <td>
+                            <td class="text-center">
 
                                 <a href="{{ route('admin.orders.show',$order->id) }}"
-                                class="btn btn-sm btn-dark rounded-pill px-3">
+                                   class="btn btn-dark btn-sm rounded-pill px-3">
+
                                     View
+
                                 </a>
+
                             </td>
 
                         </tr>
 
-                    @endforeach
+                        @empty
 
-                </tbody>
+                        <tr>
 
-            </table>
+                            <td colspan="8"
+                                class="text-center py-5 text-muted">
+
+                                No Orders Found
+
+                            </td>
+
+                        </tr>
+
+                        @endforelse
+
+                    </tbody>
+
+                </table>
+
+                <div class="mt-4">
+
+                    {{ $orders->withQueryString()->links() }}
+
+                </div>
+
+
+
+            </div>
 
         </div>
 

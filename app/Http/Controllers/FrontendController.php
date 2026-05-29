@@ -19,8 +19,11 @@ class FrontendController extends Controller
     public function productDetails($slug)
     {
         $product = Product::with('category','variants','images')->where('slug',$slug)->firstOrFail();
-        $relatedProducts= Product::with('variants')->where('id','!=',$product->id)->take(10)->get();
-        return view('frontend.product-details',compact('product','relatedProducts'));
+        $relatedProducts= Product::with('variants')->where('subcategory_id',$product->subcategory_id)
+        ->where('id','!=',$product->id)->take(10)->get();
+        $relatedProducts1= Product::with('variants')->where('category_id',$product->category_id)
+        ->where('subcategory_id','!=',$product->subcategory_id)->where('id','!=','$product->id')->take(10)->get();
+        return view('frontend.product-details',compact('product','relatedProducts','relatedProducts1'));
     }
 
     public function subcategoryProducts($categorySlug,$subcategorySlug)
@@ -54,9 +57,20 @@ class FrontendController extends Controller
         ]);
     }
 
-    public function searchSuggestions(Request $request)
+    public function searchPage()
+    {
+        $recentSearches = session()->get('recent_searches', []);
+        return view('frontend.search',compact('recentSearches'));
+    }
+
+    public function search(Request $request)
     {
         $search=$request->search;
+        if(!$search)
+        {
+            return response()->json([]);
+        }
+
         $products=Product::with('variants')->where('name','like',"%$search%")->orWhere('brand','like',"%$search%")
         ->orWhere('tags','like',"%$search%")->take(8)->get();
 

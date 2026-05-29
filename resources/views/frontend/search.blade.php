@@ -4,37 +4,49 @@
 
 <div class="container py-4">
 
-    <h4 class="fw-bold mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
 
-        Search Results for:
-        "{{ $search }}"
+        <h4 class="fw-bold mb-0">
+            Recent searches
+        </h4>
 
-    </h4>
+        @if(count($recentSearches) > 0)
 
-    <div class="row g-3">
+            <a href="{{ route('search.clear') }}"
+               class="text-success text-decoration-none fw-semibold">
 
-        @forelse($products as $product)
+                clear
 
-            <div class="col-lg-2 col-md-3 col-6">
+            </a>
 
-                @include(
-                'frontend.components.product-card',
-                ['product'=>$product]
-                )
+        @endif
 
-            </div>
+    </div>
+
+    <div class="recent-search-tags mb-4">
+
+        @forelse($recentSearches as $item)
+
+        <a href="javascript:void(0)"
+        class="recent-search-tag recent-search-item"
+        data-search="{{ $item }}">
+
+            {{ $item }}
+
+        </a>
 
         @empty
 
-            <div class="text-center py-5">
-
-                <h5>
-                    No Products Found
-                </h5>
-
-            </div>
+            <span class="text-muted">
+                No recent searches
+            </span>
 
         @endforelse
+
+    </div>
+
+    <div id="searchSuggestions"
+         class="search-results-wrap">
 
     </div>
 

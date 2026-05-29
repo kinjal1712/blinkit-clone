@@ -97,3 +97,22 @@ const notificationBtn=document.getElementById('notificationDropdownBtn');
         });
     }
 
+window.Echo.private(`tracking.${userId}`).listen(
+    `.App\\Events\\DeliveryLocationUpdated`,(e)=>{
+        console.log('Tracking Updated',e);
+
+        if(window.riderMarker)
+        {
+            const lat=parseFloat(e.tracking.latitude);
+            const lng=parseFloat(e.tracking.longitude);
+
+            window.riderMarker.setLatLng([
+                lat,lng
+            ]);
+
+            window.deliveryMap.panTo([
+                lat,lng
+            ]);
+        }
+    }
+);

@@ -257,7 +257,7 @@
 
                         <div class="row g-3 variant-row mb-3">
 
-                            <div class="col-md-4">
+                            <div class="col-md-3">
 
                                 <input type="text"
                                        name="variant_label[]"
@@ -274,12 +274,13 @@
                                         @enderror
                             </div>
 
-                            <div class="col-md-3">
+                            <div class="col-md-2">
 
                                 <input type="number"
                                        name="variant_price[]"
                                        class="form-control"
                                        placeholder="Price">
+
                                        @error('variant_price.*')
 
                                         <div class="text-danger">
@@ -292,7 +293,28 @@
 
                             </div>
 
-                            <div class="col-md-3">
+                            <div class="col-md-2">
+
+                                <input type="number"
+                                    name="variant_discount[]"
+                                    class="form-control"
+                                    placeholder="Discount %">
+
+                            </div>
+                            <div class="col-md-1 d-flex align-items-center">
+
+                                <div class="form-check">
+
+                                    <input type="checkbox"
+                                        name="variant_offer_active[0]"
+                                        value="1"
+                                        class="form-check-input">
+
+                                </div>
+
+                            </div>
+
+                            <div class="col-md-2">
 
                                 <input type="number"
                                        name="variant_stock[]"
@@ -386,7 +408,7 @@ document.getElementById('addVariantBtn').addEventListener('click', function () {
 
     <div class="row g-3 variant-row mb-3">
 
-        <div class="col-md-4">
+        <div class="col-md-3">
 
             <input type="text"
                    name="variant_label[]"
@@ -395,7 +417,7 @@ document.getElementById('addVariantBtn').addEventListener('click', function () {
 
         </div>
 
-        <div class="col-md-3">
+        <div class="col-md-2">
 
             <input type="number"
                    name="variant_price[]"
@@ -404,7 +426,29 @@ document.getElementById('addVariantBtn').addEventListener('click', function () {
 
         </div>
 
-        <div class="col-md-3">
+        <div class="col-md-2">
+
+            <input type="number"
+                name="variant_discount[]"
+                class="form-control"
+                placeholder="Discount %">
+
+        </div>
+
+        <div class="col-md-1 d-flex align-items-center">
+
+            <div class="form-check">
+
+                <input type="checkbox"
+                    name="variant_offer_active[\${document.querySelectorAll('.variant-row').length}]"
+                    value="1"
+                    class="form-check-input">
+
+            </div>
+
+        </div>
+
+        <div class="col-md-2">
 
             <input type="number"
                    name="variant_stock[]"

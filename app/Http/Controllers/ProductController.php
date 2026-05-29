@@ -8,6 +8,8 @@ use App\Models\Subcategory;
 use App\Models\Productvariant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use App\Imports\ProductsImport;
+use Maatwebsite\Excel\Facades\Excel;
 
 class ProductController extends Controller
 {
@@ -16,8 +18,36 @@ class ProductController extends Controller
      */
     public function index()
     {
-        $products=Product::with('category')->latest()->get();
-        return view('products.index',compact('products'));
+        $products=Product::with('category','subcategory','variants')
+        ->when(request('search'),function($query){
+            $query->where(function($q){
+                $q->where('name','like','%'.request('search').'%')
+                ->orWhere('brand','like','%'.request('search').'%')
+                ->orWhere('tags','like','%'.request('search').'%');
+            });
+        })
+        ->when(request('category'),function($query){
+            $query->where('category_id',request('category')
+            );
+        })
+        ->when(request('stock')=="in_stock",function($query){
+            $query->whereHas('variants',function($q){
+                $q->where('stock','>',0);
+            });
+        })
+        ->when(request('stock')=="out_stock",function($query){
+            $query->whereDoesntHave('variants',function($q){
+                $q->where('stock','>',0);
+            });
+        })
+        ->when(request()->filled('status'),function($query){
+            $query->where('status',request('status'));
+        })
+        ->latest()->paginate(7);
+        $categories=Category::all();
+
+        return view('products.index',compact('products','categories')
+        );
     }
 
     /**
@@ -94,9 +124,21 @@ class ProductController extends Controller
         {
             foreach($request->variant_label as $key => $label)
             {
+                $discountPercentage=$request->variant_discount[$key] ?? 0;
+                $originalPrice=$request->variant_price[$key];
+                $discountedPrice = $originalPrice;
+
+                if($discountPercentage>0)
+                {
+                    $discountedPrice=$originalPrice-(($originalPrice*$discountPercentage)/100);
+                }
+
                 $product->variants()->create([
                     'label'=>$label,
-                    'price'=>$request->variant_price[$key],
+                    'price'=>$originalPrice,
+                    'discount_percentage'=>$discountPercentage,
+                    'discounted_price'=>$discountedPrice,
+                    'is_offer_active'=>isset($request->variant_offer_active[$key]) ? 1 : 0,
                     'stock'=>$request->variant_stock[$key],
                 ]);
             }
@@ -208,20 +250,29 @@ class ProductController extends Controller
             'status'=>$request->status
         ]);
         $product->variants()->delete();
+
         if($request->variant_label)
         {
-            foreach($request->variant_label as $key=>$label)
+            foreach($request->variant_label as $key => $label)
             {
+                $discountPercentage=$request->variant_discount[$key] ?? 0;
+                $originalPrice=$request->variant_price[$key];
+                $discountedPrice = $originalPrice;
+
+                if($discountPercentage>0)
+                {
+                    $discountedPrice=$originalPrice-(($originalPrice*$discountPercentage)/100);
+                }
                 $product->variants()->create([
                     'label'=>$label,
-                    'price'=>$request->variant_price[$key],
-                    'stock'=>$request->variant_stock[$key]  
+                    'price'=>$originalPrice,
+                    'discount_percentage'=>$discountPercentage,
+                    'discounted_price'=>$discountedPrice,
+                    'is_offer_active'=>isset($request->variant_offer_active[$key]) ? 1 : 0,
+                    'stock'=>$request->variant_stock[$key],
                 ]);
             }
         }
-
-
-
         return redirect()->route('product.index')->with('success','Product Updated');
     }
     /**
@@ -240,5 +291,14 @@ class ProductController extends Controller
         $product->delete();
 
         return redirect()->route('product.index')->with('success','Product Deleted');
+    }
+
+    public function import(Request $request)
+    {
+        $request->validate([
+            'file'=>'required|mimes:xlsx,xls'
+        ]);
+        Excel::import(new ProductsImport,$request->file('file'));
+        return back()->with('success','Products Imported SUccessfully');
     }
 }

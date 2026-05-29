@@ -11,7 +11,10 @@ class ProductVariant extends Model
         'product_id',
         'label',
         'price',
-        'stock'
+        'stock',
+        'discount_percentage',
+        'discounted_price',
+        'is_offer_active',
     ];
 
     public function product()

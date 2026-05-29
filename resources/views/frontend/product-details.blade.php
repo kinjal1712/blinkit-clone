@@ -141,10 +141,52 @@
                 @php $firstVariant = $product->variants->first(); @endphp
 
                 <div class="details-price-box">
-                    <div class="details-main-price">
-                        ₹<span id="productPrice">{{ $firstVariant->price }}</span>
+
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+
+                        {{-- DISCOUNTED PRICE --}}
+                        <div class="details-main-price">
+
+                            ₹<span id="productDiscountPrice">
+
+                                {{ $firstVariant->discounted_price ?? $firstVariant->price }}
+
+                            </span>
+
+                        </div>
+
+                        {{-- ORIGINAL PRICE --}}
+                        <div class="details-original-price"
+                            id="productOriginalPrice">
+
+                            @if($firstVariant->is_offer_active)
+
+                                ₹{{ $firstVariant->price }}
+
+                            @endif
+
+                        </div>
+
+                        {{-- OFFER BADGE --}}
+                        <div class="details-offer-badge"
+                            id="productOfferBadge">
+
+                            @if($firstVariant->is_offer_active)
+
+                                {{ intval($firstVariant->discount_percentage) }}% OFF
+
+                            @endif
+
+                        </div>
+
                     </div>
-                    <div class="details-tax-note">Inclusive of all taxes</div>
+
+                    <div class="details-tax-note">
+
+                        Inclusive of all taxes
+
+                    </div>
+
                 </div>
 
                 {{-- VARIANT SECTION --}}
@@ -166,6 +208,10 @@
                                     name="product_variant_id"
                                     value="{{ $variant->id }}"
                                     data-price="{{ $variant->price }}"
+                                    data-original-price="{{ $variant->price }}"
+                                    data-discount-price="{{ $variant->discounted_price }}"
+                                    data-discount="{{ $variant->discount_percentage }}"
+                                    data-offer-active="{{ $variant->is_offer_active }}"
                                     data-stock="{{ $variant->stock }}"
                                     data-cart-item-id="{{ $variantCartItem?->id ?? '' }}"
                                     data-qty="{{ $variantCartItem?->quantity ?? 0 }}"
@@ -175,7 +221,33 @@
                                         <div class="variant-badge">{{ $variantCartItem->quantity }}</div>
                                     @endif
                                     <div class="variant-label">{{ $variant->label }}</div>
-                                    <div class="variant-price">₹{{ $variant->price }}</div>
+                                    <div class="variant-price-wrap">
+
+                                        @if($variant->is_offer_active)
+
+                                            <div class="variant-discount-price">
+
+                                                ₹{{ $variant->discounted_price }}
+
+                                            </div>
+
+                                            <div class="variant-original-price">
+
+                                                ₹{{ $variant->price }}
+
+                                            </div>
+
+                                        @else
+
+                                            <div class="variant-discount-price">
+
+                                                ₹{{ $variant->price }}
+
+                                            </div>
+
+                                        @endif
+
+                                    </div>                                
                                 </div>
                             </label>
                         @endforeach
@@ -238,6 +310,13 @@
         @include('frontend.components.product-slider', [
             'title'    => 'Related Products',
             'products' => $relatedProducts
+        ])
+    </div>
+
+    <div class="mt-5">
+        @include('frontend.components.product-slider', [
+            'title'    => 'People Also Bought',
+            'products' => $relatedProducts1
         ])
     </div>
 
@@ -361,32 +440,66 @@ function setupZoom() {
 setupZoom();
 
     // ── VARIANT SYNC ──
-    var priceText   = document.getElementById('productPrice');
+    var priceText   = document.getElementById('productDiscountPrice');
+    var originalPrice   = document.getElementById('productOriginalPrice');  
+    var offerBadge   = document.getElementById('productOfferBadge');  
     var stockStatus = document.getElementById('stockStatus');
 
     function syncCartArea() {
         var checked = document.querySelector('input[name="product_variant_id"]:checked');
         if (!checked) return;
 
-        priceText.innerText = checked.dataset.price;
+        const offerActive =
+        checked.dataset.offerActive == "1";
 
+        if(offerActive)
+        {
+            priceText.innerText =
+            checked.dataset.discountPrice;
+
+            originalPrice.innerText =
+            '₹' + checked.dataset.originalPrice;
+
+            offerBadge.innerText =
+            checked.dataset.discount + '% OFF';
+
+            originalPrice.style.display =
+            'block';
+
+            offerBadge.style.display =
+            'inline-block';
+        }
+        else
+        {
+            priceText.innerText =
+            checked.dataset.originalPrice;
+
+            originalPrice.style.display =
+            'none';
+
+            offerBadge.style.display =
+            'none';
+        }
         var stock = parseInt(checked.dataset.stock);
         if (stock > 0) {
             stockStatus.className = 'details-in-stock';
             stockStatus.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> In Stock';
         } else {
-            stockStatus.className = 'details-out-stock';
+            stockStatus.className = 'details-out-stock-simple';
             stockStatus.innerHTML = '<i class="bi bi-x-circle-fill me-1"></i> Out of Stock';
         }
 
-        var qty        = parseInt(checked.dataset.qty || 0);
+        var qty = parseInt(checked.dataset.qty || 0);
         var cartItemId = checked.dataset.cartItemId;
 
-        if (qty > 0 && cartItemId) {
-            renderStepper(cartItemId, qty, checked.value,stock);
+        if (stock<=0) {
+            document.getElementById('detailsCartArea').innerHTML='';
+        } else if(qty>0 && cartItemId) {
+            renderStepper(cartItemId,qty,checked.value,stock);
         } else {
             renderAddBtn(checked.value);
         }
+
     }
 
     syncCartArea();

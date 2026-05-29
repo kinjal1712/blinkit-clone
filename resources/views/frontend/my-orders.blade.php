@@ -50,12 +50,14 @@
                 @foreach($order->items->take(4) as $item)
 
                 <div class="modern-product-img-wrap">
+                    <a href="{{ route('product.details', $item->product->slug) }}" 
+                    class="detail-item-left text-decaoration-none text-dark">
 
                     <img
                         src="{{ asset('products/'.$item->product->image) }}"
                         class="modern-product-img"
                     >
-
+                    </a>
                 </div>
 
                 @endforeach
@@ -83,17 +85,38 @@
 
                     </div>
 
-                    <div class="modern-order-payment">
+                <div class="modern-order-payment">
 
-                        {{ strtoupper($order->payment_method) }}
+                    {{ strtoupper($order->payment_method) }}
+
+                </div>
+
+                @if($order->coupon_code)
+
+                    <div class="small text-success fw-semibold mt-1">
+
+                        Coupon:
+                        {{ $order->coupon_code }}
 
                     </div>
+
+                @endif
 
                 </div>
 
                 <div class="modern-order-price">
 
                     ₹{{ $order->total_amount }}
+
+                        @if($order->coupon_discount > 0)
+
+                            <div class="text-success small fw-semibold">
+
+                                Saved ₹{{ $order->coupon_discount }}
+
+                            </div>
+
+                        @endif
 
                 </div>
 

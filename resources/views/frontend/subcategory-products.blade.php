@@ -2,26 +2,27 @@
 
 @section('content')
 
-<div class="blinkit-category-layout">
+<div class="blinkit-category-page">
 
     {{-- LEFT SIDEBAR --}}
-    <aside class="blinkit-sidebar">
+    <aside class="blinkit-left-sidebar">
 
-        <h4 class="blinkit-sidebar-title">
+        <h3 class="blinkit-category-title">
             {{ $category->name }}
-        </h4>
+        </h3>
 
-        <div class="blinkit-sidebar-list">
+        <div class="blinkit-subcategory-list">
 
             @foreach($category->subcategories as $sub)
 
             <a href="{{ route('subcategory.products',
             [$category->slug,$sub->slug]) }}"
 
-            class="blinkit-sidebar-item
+            class="blinkit-subcategory-item
             {{ request()->is('categories/'.$category->slug.'/'.$sub->slug) ? 'active' : '' }}">
 
-                <img src="{{ asset('subcategories/'.$sub->image) }}">
+                <img src="{{ asset('subcategories/'.$sub->image) }}"
+                     alt="{{ $sub->name }}">
 
                 <span>{{ $sub->name }}</span>
 
@@ -34,30 +35,38 @@
     </aside>
 
     {{-- RIGHT CONTENT --}}
-    <div class="blinkit-products-area">
+    <div class="blinkit-category-content">
 
         {{-- FILTER BAR --}}
-        <div class="blinkit-filter-bar">
+        <div class="blinkit-top-filter-bar">
 
-            <form method="GET" class="d-flex align-items-center gap-3">
+            <form method="GET"
+                  class="d-flex align-items-center gap-3 flex-wrap">
 
-                <select name="sort" class="blinkit-sort-select">
+                <select name="sort"
+                        class="blinkit-filter-select">
 
-                    <option value="">Sort By</option>
+                    <option value="">
+                        Sort By
+                    </option>
 
                     <option value="low_to_high"
                     {{ request('sort')=='low_to_high' ? 'selected' : '' }}>
+
                         Price Low to High
+
                     </option>
 
                     <option value="high_to_low"
                     {{ request('sort')=='high_to_low' ? 'selected' : '' }}>
+
                         Price High to Low
+
                     </option>
 
                 </select>
 
-                <label class="blinkit-stock-check">
+                <label class="blinkit-stock-filter">
 
                     <input type="checkbox"
                            name="stock"
@@ -68,16 +77,19 @@
 
                 </label>
 
-                <button class="blinkit-filter-btn">
+                <button type="submit"
+                        class="blinkit-apply-btn">
+
                     Apply
+
                 </button>
 
             </form>
 
         </div>
 
-        {{-- PRODUCTS --}}
-        <div class="blinkit-products-grid">
+        {{-- PRODUCTS GRID --}}
+        <div class="blinkit-products-grid-new">
 
             @foreach($products as $product)
 

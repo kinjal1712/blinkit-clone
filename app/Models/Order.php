@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\OrderItem;
 use App\Models\User;
+use App\Models\DeliveryTracking;
 
 class Order extends Model
 {
@@ -17,5 +18,9 @@ class Order extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+    public function tracking()
+    {
+        return $this->hasOne(DeliveryTracking::class);
     }
 }

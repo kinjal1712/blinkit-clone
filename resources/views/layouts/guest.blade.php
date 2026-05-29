@@ -9,9 +9,8 @@
 
     @vite(['resources/css/app.css','resources/js/app.js'])
 
-    <link rel="stylesheet"
-    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body>
 
@@ -87,13 +86,66 @@
                 })
                 .then(res=>res.json())
                 .then(data=>{
-                    window.location.href="/dashboard";
+
+                    Swal.fire({
+
+                        icon:'success',
+
+                        title:'Login Successful',
+
+                        text:'Welcome to Blinkit 🚀',
+
+                        timer:1800,
+
+                        showConfirmButton:false
+
+                    });
+
+                    setTimeout(()=>{
+
+                        window.location.href="/dashboard";
+
+                    },1800);
+
                 });
+
             })
-            .catch((error)=>{
-                console.log(error);
-            })
+            Swal.fire({
+
+                icon:'error',
+
+                title:'Google Login Failed',
+
+                text:error.message
+
+            });
         }
     </script>
+
+@if(session('success'))
+
+<script>
+
+document.addEventListener('DOMContentLoaded',()=>{
+
+    Swal.fire({
+
+        icon:'success',
+
+        title:'Success',
+
+        text:"{{ session('success') }}",
+
+        timer:2200,
+
+        showConfirmButton:false
+
+    });
+
+});
+
+</script>
+
+@endif
 </body>
 </html>
